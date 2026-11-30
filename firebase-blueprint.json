@@ -1,0 +1,313 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized cooperative society administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID of the administrator" },
+        "email": { "type": "string", "format": "email", "description": "Verified Google email address" },
+        "name": { "type": "string", "description": "Administrator display name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["uid", "email", "name", "createdAt"]
+    },
+    "SocietySettings": {
+      "title": "SocietySettings",
+      "description": "Cooperative society configuration, default interest settings, and ID sequences.",
+      "type": "object",
+      "properties": {
+        "societyName": { "type": "string", "description": "Bengali name of the cooperative society" },
+        "englishName": { "type": "string", "description": "English name of the cooperative society" },
+        "address": { "type": "string", "description": "Office address" },
+        "phone": { "type": "string", "description": "Official contact phone" },
+        "defaultInterestRate": { "type": "number", "description": "Default annual or flat interest rate percentage" },
+        "defaultRepaymentMethod": { "type": "string", "enum": ["FLAT", "REDUCING"], "description": "Loan interest calculation method" },
+        "defaultDurationMonths": { "type": "integer", "description": "Default loan duration in months" },
+        "memberSequence": { "type": "integer", "description": "Auto-increment sequence for Member IDs" },
+        "receiptSequence": { "type": "integer", "description": "Auto-increment sequence for Receipt numbers" },
+        "loanSequence": { "type": "integer", "description": "Auto-increment sequence for Loan IDs" },
+        "updatedByUid": { "type": "string", "description": "UID of admin who last updated settings" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "societyName",
+        "englishName",
+        "address",
+        "phone",
+        "defaultInterestRate",
+        "defaultRepaymentMethod",
+        "defaultDurationMonths",
+        "memberSequence",
+        "receiptSequence",
+        "loanSequence",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Cooperative society member profile and server-verified summary balances.",
+      "type": "object",
+      "properties": {
+        "memberCode": { "type": "string", "description": "Unique generated Member ID (e.g., JSS-1001)" },
+        "name": { "type": "string", "description": "Member full name" },
+        "fatherName": { "type": "string", "description": "Father name" },
+        "motherName": { "type": "string", "description": "Mother name" },
+        "phone": { "type": "string", "description": "Mobile number" },
+        "email": { "type": "string", "description": "Google account email for member portal login" },
+        "address": { "type": "string", "description": "Residential address" },
+        "joinDate": { "type": "string", "description": "Join date formatted as DD-MM-YYYY" },
+        "initialDeposit": { "type": "number", "description": "Initial deposit amount in BDT" },
+        "photoBase64": { "type": "string", "description": "Compressed JPEG thumbnail in Base64" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"], "description": "Membership status" },
+        "authUid": { "type": "string", "description": "Bound Firebase Auth UID when member logs in" },
+        "totalSavings": { "type": "number", "description": "Cumulative verified deposits" },
+        "totalWithdrawals": { "type": "number", "description": "Cumulative verified withdrawals" },
+        "savingsBalance": { "type": "number", "description": "Current verified savings balance" },
+        "totalLoanTaken": { "type": "number", "description": "Cumulative loan principal/payable taken" },
+        "totalLoanPaid": { "type": "number", "description": "Cumulative loan installments paid" },
+        "outstandingLoanBalance": { "type": "number", "description": "Current outstanding loan balance" },
+        "createdByUid": { "type": "string", "description": "Admin UID that registered the member" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "memberCode",
+        "name",
+        "fatherName",
+        "motherName",
+        "phone",
+        "email",
+        "address",
+        "joinDate",
+        "initialDeposit",
+        "photoBase64",
+        "status",
+        "authUid",
+        "totalSavings",
+        "totalWithdrawals",
+        "savingsBalance",
+        "totalLoanTaken",
+        "totalLoanPaid",
+        "outstandingLoanBalance",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FinancialTransaction": {
+      "title": "FinancialTransaction",
+      "description": "Immutable financial transaction ledger entry with receipt metadata.",
+      "type": "object",
+      "properties": {
+        "transactionCode": { "type": "string", "description": "Unique transaction ID" },
+        "receiptNumber": { "type": "string", "description": "Unique printable receipt number" },
+        "memberId": { "type": "string", "description": "Member document ID (empty for society-level income/expense)" },
+        "memberCode": { "type": "string", "description": "Member code" },
+        "memberName": { "type": "string", "description": "Member or party name" },
+        "memberAuthUid": { "type": "string", "description": "Denormalized member Firebase UID for rule isolation" },
+        "memberEmail": { "type": "string", "description": "Denormalized member email for rule isolation" },
+        "type": {
+          "type": "string",
+          "enum": ["DEPOSIT", "WITHDRAWAL", "LOAN_DISBURSEMENT", "INSTALLMENT", "INCOME", "EXPENSE", "REVERSAL"],
+          "description": "Transaction type"
+        },
+        "amount": { "type": "number", "description": "Transaction amount in BDT" },
+        "previousBalance": { "type": "number", "description": "Balance before transaction" },
+        "newBalance": { "type": "number", "description": "Balance after transaction" },
+        "loanId": { "type": "string", "description": "Related loan document ID if applicable" },
+        "installmentNumber": { "type": "integer", "description": "Installment number if applicable" },
+        "dateStr": { "type": "string", "description": "Date formatted as DD-MM-YYYY (Asia/Dhaka)" },
+        "monthKey": { "type": "string", "description": "Month key YYYY-MM for chart aggregation" },
+        "yearKey": { "type": "string", "description": "Year key YYYY" },
+        "note": { "type": "string", "description": "Transaction remarks" },
+        "reversed": { "type": "boolean", "description": "Whether transaction has been reversed" },
+        "reversedByTxId": { "type": "string", "description": "Reversing transaction ID if reversed" },
+        "createdByUid": { "type": "string", "description": "UID of admin who recorded transaction" },
+        "createdByEmail": { "type": "string", "description": "Email of admin who recorded transaction" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "transactionCode",
+        "receiptNumber",
+        "memberId",
+        "memberCode",
+        "memberName",
+        "memberAuthUid",
+        "memberEmail",
+        "type",
+        "amount",
+        "previousBalance",
+        "newBalance",
+        "loanId",
+        "installmentNumber",
+        "dateStr",
+        "monthKey",
+        "yearKey",
+        "note",
+        "reversed",
+        "reversedByTxId",
+        "createdByUid",
+        "createdByEmail",
+        "createdAt"
+      ]
+    },
+    "Loan": {
+      "title": "Loan",
+      "description": "Cooperative loan record with configurable interest, method, and repayment state.",
+      "type": "object",
+      "properties": {
+        "loanCode": { "type": "string", "description": "Unique loan code" },
+        "memberId": { "type": "string", "description": "Borrower member document ID" },
+        "memberCode": { "type": "string", "description": "Borrower member code" },
+        "memberName": { "type": "string", "description": "Borrower member name" },
+        "memberAuthUid": { "type": "string", "description": "Denormalized member Firebase UID" },
+        "memberEmail": { "type": "string", "description": "Denormalized member email" },
+        "principalAmount": { "type": "number", "description": "Requested/approved principal in BDT" },
+        "interestRatePercent": { "type": "number", "description": "Configured interest rate percentage" },
+        "repaymentMethod": { "type": "string", "enum": ["FLAT", "REDUCING"], "description": "Repayment calculation method" },
+        "durationMonths": { "type": "integer", "description": "Loan tenure in months" },
+        "totalInterest": { "type": "number", "description": "Calculated total interest" },
+        "totalPayable": { "type": "number", "description": "Principal plus interest" },
+        "installmentAmount": { "type": "number", "description": "Monthly installment amount" },
+        "totalPaid": { "type": "number", "description": "Cumulative amount paid" },
+        "remainingBalance": { "type": "number", "description": "Outstanding payable balance" },
+        "paidInstallments": { "type": "integer", "description": "Count of paid installments" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED", "ACTIVE", "COMPLETED"],
+          "description": "Loan lifecycle status"
+        },
+        "applicationDate": { "type": "string", "description": "Application date DD-MM-YYYY" },
+        "approvalDate": { "type": "string", "description": "Approval date DD-MM-YYYY" },
+        "disbursementDate": { "type": "string", "description": "Disbursement date DD-MM-YYYY" },
+        "purpose": { "type": "string", "description": "Loan purpose description" },
+        "createdByUid": { "type": "string", "description": "UID of creator" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "loanCode",
+        "memberId",
+        "memberCode",
+        "memberName",
+        "memberAuthUid",
+        "memberEmail",
+        "principalAmount",
+        "interestRatePercent",
+        "repaymentMethod",
+        "durationMonths",
+        "totalInterest",
+        "totalPayable",
+        "installmentAmount",
+        "totalPaid",
+        "remainingBalance",
+        "paidInstallments",
+        "status",
+        "applicationDate",
+        "approvalDate",
+        "disbursementDate",
+        "purpose",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoanInstallment": {
+      "title": "LoanInstallment",
+      "description": "Individual scheduled installment for an active loan.",
+      "type": "object",
+      "properties": {
+        "loanId": { "type": "string", "description": "Parent loan document ID" },
+        "loanCode": { "type": "string", "description": "Parent loan code" },
+        "memberId": { "type": "string", "description": "Member document ID" },
+        "memberCode": { "type": "string", "description": "Member code" },
+        "memberName": { "type": "string", "description": "Member name" },
+        "memberAuthUid": { "type": "string", "description": "Denormalized member Firebase UID" },
+        "memberEmail": { "type": "string", "description": "Denormalized member email" },
+        "installmentNumber": { "type": "integer", "description": "1-based installment index" },
+        "dueDate": { "type": "string", "description": "Due date DD-MM-YYYY" },
+        "dueEpochDays": { "type": "integer", "description": "Epoch day integer for overdue checks" },
+        "principalComponent": { "type": "number", "description": "Principal portion" },
+        "interestComponent": { "type": "number", "description": "Interest portion" },
+        "dueAmount": { "type": "number", "description": "Total scheduled installment due" },
+        "paidAmount": { "type": "number", "description": "Amount paid" },
+        "paidDate": { "type": "string", "description": "Payment date DD-MM-YYYY" },
+        "status": { "type": "string", "enum": ["DUE", "PAID"], "description": "Installment status" },
+        "transactionId": { "type": "string", "description": "Linked transaction document ID" },
+        "receiptNumber": { "type": "string", "description": "Linked receipt number" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "loanId",
+        "loanCode",
+        "memberId",
+        "memberCode",
+        "memberName",
+        "memberAuthUid",
+        "memberEmail",
+        "installmentNumber",
+        "dueDate",
+        "dueEpochDays",
+        "principalComponent",
+        "interestComponent",
+        "dueAmount",
+        "paidAmount",
+        "paidDate",
+        "status",
+        "transactionId",
+        "receiptNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail recording every financial and administrative mutation.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "description": "Action identifier" },
+        "entityType": { "type": "string", "description": "Affected entity category" },
+        "entityId": { "type": "string", "description": "Affected document ID" },
+        "actorUid": { "type": "string", "description": "UID of actor" },
+        "actorEmail": { "type": "string", "description": "Email of actor" },
+        "summary": { "type": "string", "description": "Human-readable Bengali audit description" },
+        "amount": { "type": "number", "description": "Associated monetary amount" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["action", "entityType", "entityId", "actorUid", "actorEmail", "summary", "amount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized society administrators."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SocietySettings" },
+      "description": "Global society configuration and sequence counters."
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Cooperative society members and verified savings/loan balances."
+    },
+    "/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/FinancialTransaction" },
+      "description": "Immutable financial transaction ledger."
+    },
+    "/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/Loan" },
+      "description": "Member loan applications and active loan ledgers."
+    },
+    "/installments/{installmentId}": {
+      "schema": { "$ref": "#/entities/LoanInstallment" },
+      "description": "Scheduled and paid loan installments keyed by loanId_inst_N."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit logs for financial and administrative accountability."
+    }
+  }
+}

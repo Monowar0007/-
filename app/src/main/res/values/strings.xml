@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">জান্নাত সমবায় সমিতি</string>
+    <string name="login_english_subtitle">Jannat Cooperative Society</string>
+    <string name="login_tagline">নিরাপদ সঞ্চয়, স্বচ্ছ ঋণ ও ডিজিটাল সমবায় ব্যবস্থাপনা</string>
+    <string name="login_card_title">অ্যাকাউন্ট লগইন</string>
+    <string name="login_card_subtitle">প্রশাসক বা সদস্য হিসেবে প্রবেশ করতে তথ্য দিন</string>
+    <string name="login_email_label">ইমেইল ঠিকানা</string>
+    <string name="login_email_placeholder">example@gmail.com</string>
+    <string name="login_email_error">অনুগ্রহ করে সঠিক ইমেইল ঠিকানা লিখুন</string>
+    <string name="login_password_label">পাসওয়ার্ড</string>
+    <string name="login_password_placeholder">কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড</string>
+    <string name="login_password_error">কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড লিখুন</string>
+    <string name="login_password_show">পাসওয়ার্ড দেখুন</string>
+    <string name="login_password_hide">পাসওয়ার্ড লুকান</string>
+    <string name="login_admin_button">প্রশাসক লগইন</string>
+    <string name="login_member_button">সদস্য লগইন</string>
+    <string name="login_or_divider">অথবা</string>
+    <string name="login_google_button">Google অ্যাকাউন্ট দিয়ে লগইন করুন</string>
+    <string name="login_firebase_ready">Firebase প্রমাণীকরণ ও ডেটাবেস সংযুক্ত</string>
+    <string name="login_firebase_missing_title">Firebase কনফিগারেশন অনুপস্থিত</string>
+    <string name="login_firebase_missing_body">ব্যাকএন্ড সংযুক্ত করতে app/google-services.json এবং firebase_applet_config.xml যোগ করুন এবং Firebase Console-এ Google Sign-In ও Firestore সক্রিয় করুন।</string>
+    <string name="login_security_footer">রোল-ভিত্তিক নিরাপদ প্রবেশাধিকার: প্রশাসক ও নিবন্ধিত সদস্যরা কেবল অনুমোদিত তথ্যই দেখতে পারবেন। সরাসরি ইমেইল-পাসওয়ার্ড লগইন চাইলে Firebase Console থেকে Email/Password Provider সক্রিয় করুন।</string>
+</resources>

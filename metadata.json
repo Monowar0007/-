@@ -1,0 +1,6 @@
+{
+  "name": "জান্নাত সমবায় সমিতি",
+  "description": "বাংলাদেশী সমবায় সমিতি ব্যবস্থাপনা অ্যাপ — সদস্য, সঞ্চয়, উত্তোলন, ঋণ, কিস্তি ও আর্থিক প্রতিবেদন পরিচালনা",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

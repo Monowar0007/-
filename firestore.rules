@@ -1,0 +1,354 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'mdmonowarhossen007@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isMemberOwner(data) {
+      return isSignedIn() && (
+        (data.authUid != '' && data.authUid == request.auth.uid) ||
+        (request.auth.token.email_verified == true && data.email != '' && data.email == request.auth.token.email)
+      );
+    }
+
+    function isRelatedMemberOwner(data) {
+      return isSignedIn() && (
+        (data.memberAuthUid != '' && data.memberAuthUid == request.auth.uid) ||
+        (request.auth.token.email_verified == true && data.memberEmail != '' && data.memberEmail == request.auth.token.email)
+      );
+    }
+
+    // --- Validation Helpers ---
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'createdAt']) &&
+             data.keys().hasOnly(['uid', 'email', 'name', 'createdAt']) &&
+             data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+               'societyName', 'englishName', 'address', 'phone',
+               'defaultInterestRate', 'defaultRepaymentMethod', 'defaultDurationMonths',
+               'memberSequence', 'receiptSequence', 'loanSequence',
+               'updatedByUid', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'societyName', 'englishName', 'address', 'phone',
+               'defaultInterestRate', 'defaultRepaymentMethod', 'defaultDurationMonths',
+               'memberSequence', 'receiptSequence', 'loanSequence',
+               'updatedByUid', 'updatedAt'
+             ]) &&
+             data.societyName is string && data.societyName.size() >= 2 && data.societyName.size() <= 120 &&
+             data.englishName is string && data.englishName.size() >= 2 && data.englishName.size() <= 120 &&
+             data.address is string && data.address.size() <= 300 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.defaultInterestRate is number && data.defaultInterestRate >= 0 && data.defaultInterestRate <= 100 &&
+             data.defaultRepaymentMethod is string && data.defaultRepaymentMethod in ['FLAT', 'REDUCING'] &&
+             data.defaultDurationMonths is int && data.defaultDurationMonths >= 1 && data.defaultDurationMonths <= 240 &&
+             data.memberSequence is int && data.memberSequence >= 0 &&
+             data.receiptSequence is int && data.receiptSequence >= 0 &&
+             data.loanSequence is int && data.loanSequence >= 0 &&
+             data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll([
+               'memberCode', 'name', 'fatherName', 'motherName', 'phone', 'email',
+               'address', 'joinDate', 'initialDeposit', 'photoBase64', 'status',
+               'authUid', 'totalSavings', 'totalWithdrawals', 'savingsBalance',
+               'totalLoanTaken', 'totalLoanPaid', 'outstandingLoanBalance',
+               'createdByUid', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'memberCode', 'name', 'fatherName', 'motherName', 'phone', 'email',
+               'address', 'joinDate', 'initialDeposit', 'photoBase64', 'status',
+               'authUid', 'totalSavings', 'totalWithdrawals', 'savingsBalance',
+               'totalLoanTaken', 'totalLoanPaid', 'outstandingLoanBalance',
+               'createdByUid', 'createdAt', 'updatedAt'
+             ]) &&
+             data.memberCode is string && data.memberCode.size() >= 3 && data.memberCode.size() <= 40 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.fatherName is string && data.fatherName.size() <= 120 &&
+             data.motherName is string && data.motherName.size() <= 120 &&
+             data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.address is string && data.address.size() <= 300 &&
+             data.joinDate is string && data.joinDate.size() == 10 &&
+             data.initialDeposit is number && data.initialDeposit >= 0 &&
+             data.photoBase64 is string && data.photoBase64.size() <= 180000 &&
+             data.status is string && data.status in ['ACTIVE', 'INACTIVE'] &&
+             data.authUid is string && data.authUid.size() <= 128 &&
+             data.totalSavings is number && data.totalSavings >= 0 &&
+             data.totalWithdrawals is number && data.totalWithdrawals >= 0 &&
+             data.savingsBalance is number && data.savingsBalance >= 0 &&
+             data.totalLoanTaken is number && data.totalLoanTaken >= 0 &&
+             data.totalLoanPaid is number && data.totalLoanPaid >= 0 &&
+             data.outstandingLoanBalance is number && data.outstandingLoanBalance >= 0 &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+               'transactionCode', 'receiptNumber', 'memberId', 'memberCode', 'memberName',
+               'memberAuthUid', 'memberEmail', 'type', 'amount', 'previousBalance', 'newBalance',
+               'loanId', 'installmentNumber', 'dateStr', 'monthKey', 'yearKey', 'note',
+               'reversed', 'reversedByTxId', 'createdByUid', 'createdByEmail', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'transactionCode', 'receiptNumber', 'memberId', 'memberCode', 'memberName',
+               'memberAuthUid', 'memberEmail', 'type', 'amount', 'previousBalance', 'newBalance',
+               'loanId', 'installmentNumber', 'dateStr', 'monthKey', 'yearKey', 'note',
+               'reversed', 'reversedByTxId', 'createdByUid', 'createdByEmail', 'createdAt'
+             ]) &&
+             data.transactionCode is string && data.transactionCode.size() >= 4 && data.transactionCode.size() <= 60 &&
+             data.receiptNumber is string && data.receiptNumber.size() >= 4 && data.receiptNumber.size() <= 60 &&
+             data.memberId is string && data.memberId.size() <= 128 &&
+             data.memberCode is string && data.memberCode.size() <= 40 &&
+             data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 120 &&
+             data.memberAuthUid is string && data.memberAuthUid.size() <= 128 &&
+             data.memberEmail is string && data.memberEmail.size() <= 150 &&
+             data.type is string && data.type in ['DEPOSIT', 'WITHDRAWAL', 'LOAN_DISBURSEMENT', 'INSTALLMENT', 'INCOME', 'EXPENSE', 'REVERSAL'] &&
+             data.amount is number && data.amount > 0 &&
+             data.previousBalance is number && data.previousBalance >= 0 &&
+             data.newBalance is number && data.newBalance >= 0 &&
+             data.loanId is string && data.loanId.size() <= 128 &&
+             data.installmentNumber is int && data.installmentNumber >= 0 &&
+             data.dateStr is string && data.dateStr.size() == 10 &&
+             data.monthKey is string && data.monthKey.size() == 7 &&
+             data.yearKey is string && data.yearKey.size() == 4 &&
+             data.note is string && data.note.size() <= 300 &&
+             data.reversed is bool &&
+             data.reversedByTxId is string && data.reversedByTxId.size() <= 128 &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdByEmail is string && data.createdByEmail.size() <= 150 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidLoan(data) {
+      return data.keys().hasAll([
+               'loanCode', 'memberId', 'memberCode', 'memberName', 'memberAuthUid', 'memberEmail',
+               'principalAmount', 'interestRatePercent', 'repaymentMethod', 'durationMonths',
+               'totalInterest', 'totalPayable', 'installmentAmount', 'totalPaid', 'remainingBalance',
+               'paidInstallments', 'status', 'applicationDate', 'approvalDate', 'disbursementDate',
+               'purpose', 'createdByUid', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'loanCode', 'memberId', 'memberCode', 'memberName', 'memberAuthUid', 'memberEmail',
+               'principalAmount', 'interestRatePercent', 'repaymentMethod', 'durationMonths',
+               'totalInterest', 'totalPayable', 'installmentAmount', 'totalPaid', 'remainingBalance',
+               'paidInstallments', 'status', 'applicationDate', 'approvalDate', 'disbursementDate',
+               'purpose', 'createdByUid', 'createdAt', 'updatedAt'
+             ]) &&
+             data.loanCode is string && data.loanCode.size() >= 4 && data.loanCode.size() <= 50 &&
+             data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128 &&
+             data.memberCode is string && data.memberCode.size() >= 3 && data.memberCode.size() <= 40 &&
+             data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 120 &&
+             data.memberAuthUid is string && data.memberAuthUid.size() <= 128 &&
+             data.memberEmail is string && data.memberEmail.size() <= 150 &&
+             data.principalAmount is number && data.principalAmount > 0 &&
+             data.interestRatePercent is number && data.interestRatePercent >= 0 && data.interestRatePercent <= 100 &&
+             data.repaymentMethod is string && data.repaymentMethod in ['FLAT', 'REDUCING'] &&
+             data.durationMonths is int && data.durationMonths >= 1 && data.durationMonths <= 240 &&
+             data.totalInterest is number && data.totalInterest >= 0 &&
+             data.totalPayable is number && data.totalPayable > 0 &&
+             data.installmentAmount is number && data.installmentAmount > 0 &&
+             data.totalPaid is number && data.totalPaid >= 0 &&
+             data.remainingBalance is number && data.remainingBalance >= 0 &&
+             data.paidInstallments is int && data.paidInstallments >= 0 &&
+             data.status is string && data.status in ['PENDING', 'APPROVED', 'REJECTED', 'ACTIVE', 'COMPLETED'] &&
+             data.applicationDate is string && data.applicationDate.size() == 10 &&
+             data.approvalDate is string && data.approvalDate.size() <= 10 &&
+             data.disbursementDate is string && data.disbursementDate.size() <= 10 &&
+             data.purpose is string && data.purpose.size() <= 300 &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInstallment(data) {
+      return data.keys().hasAll([
+               'loanId', 'loanCode', 'memberId', 'memberCode', 'memberName',
+               'memberAuthUid', 'memberEmail', 'installmentNumber', 'dueDate', 'dueEpochDays',
+               'principalComponent', 'interestComponent', 'dueAmount', 'paidAmount', 'paidDate',
+               'status', 'transactionId', 'receiptNumber', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'loanId', 'loanCode', 'memberId', 'memberCode', 'memberName',
+               'memberAuthUid', 'memberEmail', 'installmentNumber', 'dueDate', 'dueEpochDays',
+               'principalComponent', 'interestComponent', 'dueAmount', 'paidAmount', 'paidDate',
+               'status', 'transactionId', 'receiptNumber', 'createdAt', 'updatedAt'
+             ]) &&
+             data.loanId is string && data.loanId.size() >= 1 && data.loanId.size() <= 128 &&
+             data.loanCode is string && data.loanCode.size() >= 4 && data.loanCode.size() <= 50 &&
+             data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128 &&
+             data.memberCode is string && data.memberCode.size() >= 3 && data.memberCode.size() <= 40 &&
+             data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 120 &&
+             data.memberAuthUid is string && data.memberAuthUid.size() <= 128 &&
+             data.memberEmail is string && data.memberEmail.size() <= 150 &&
+             data.installmentNumber is int && data.installmentNumber >= 1 && data.installmentNumber <= 240 &&
+             data.dueDate is string && data.dueDate.size() == 10 &&
+             data.dueEpochDays is int && data.dueEpochDays >= 0 &&
+             data.principalComponent is number && data.principalComponent >= 0 &&
+             data.interestComponent is number && data.interestComponent >= 0 &&
+             data.dueAmount is number && data.dueAmount > 0 &&
+             data.paidAmount is number && data.paidAmount >= 0 &&
+             data.paidDate is string && data.paidDate.size() <= 10 &&
+             data.status is string && data.status in ['DUE', 'PAID'] &&
+             data.transactionId is string && data.transactionId.size() <= 128 &&
+             data.receiptNumber is string && data.receiptNumber.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+               'action', 'entityType', 'entityId', 'actorUid', 'actorEmail',
+               'summary', 'amount', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'action', 'entityType', 'entityId', 'actorUid', 'actorEmail',
+               'summary', 'amount', 'createdAt'
+             ]) &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 60 &&
+             data.entityType is string && data.entityType.size() >= 2 && data.entityType.size() <= 40 &&
+             data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128 &&
+             data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+             data.actorEmail is string && data.actorEmail.size() <= 150 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400 &&
+             data.amount is number && data.amount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdmin(incoming()) && incoming().uid == uid;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdmin(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(settingId) && isValidSettings(incoming()) && incoming().updatedByUid == request.auth.uid;
+      allow update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming()) && incoming().updatedByUid == request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /members/{memberId} {
+      allow get: if isValidId(memberId) && (isAdmin() || isMemberOwner(existing()));
+      allow list: if isAdmin() || isMemberOwner(resource.data);
+      allow create: if isAdmin() && isValidId(memberId) && isValidMember(incoming()) && incoming().createdByUid == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(memberId) && isValidMember(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.auth.token.email_verified == true &&
+                           existing().email != '' &&
+                           existing().email == request.auth.token.email &&
+                           existing().authUid == '' &&
+                           incoming().authUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['authUid', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    match /transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && (isAdmin() || isRelatedMemberOwner(existing()));
+      allow list: if isAdmin() || isRelatedMemberOwner(resource.data);
+      allow create: if isAdmin() && isValidId(transactionId) && isValidTransaction(incoming()) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().reversed == false;
+      allow update: if isAdmin() && isValidId(transactionId) && isValidTransaction(incoming()) &&
+                       existing().reversed == false &&
+                       incoming().reversed == true &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['reversed', 'reversedByTxId']);
+      allow delete: if false;
+    }
+
+    match /loans/{loanId} {
+      allow get: if isValidId(loanId) && (isAdmin() || isRelatedMemberOwner(existing()));
+      allow list: if isAdmin() || isRelatedMemberOwner(resource.data);
+      allow create: if isSignedIn() && isValidId(loanId) && isValidLoan(incoming()) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().totalPaid == 0 &&
+                       incoming().paidInstallments == 0 &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().status == 'PENDING' &&
+                           exists(/databases/$(database)/documents/members/$(incoming().memberId)) &&
+                           isMemberOwner(get(/databases/$(database)/documents/members/$(incoming().memberId)).data) &&
+                           incoming().memberAuthUid == get(/databases/$(database)/documents/members/$(incoming().memberId)).data.authUid &&
+                           incoming().memberEmail == get(/databases/$(database)/documents/members/$(incoming().memberId)).data.email
+                         )
+                       );
+      allow update: if isAdmin() && isValidId(loanId) && isValidLoan(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().memberId == existing().memberId;
+      allow delete: if false;
+    }
+
+    match /installments/{installmentId} {
+      allow get: if isValidId(installmentId) && (isAdmin() || isRelatedMemberOwner(existing()));
+      allow list: if isAdmin() || isRelatedMemberOwner(resource.data);
+      allow create: if isAdmin() && isValidId(installmentId) && isValidInstallment(incoming());
+      allow update: if isAdmin() && isValidId(installmentId) && isValidInstallment(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().loanId == existing().loanId &&
+                       incoming().installmentNumber == existing().installmentNumber;
+      allow delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(logId) && isValidAuditLog(incoming()) &&
+                       incoming().actorUid == request.auth.uid &&
+                       (isAdmin() || incoming().action == 'LOAN_APPLIED');
+      allow update, delete: if false;
+    }
+  }
+}
